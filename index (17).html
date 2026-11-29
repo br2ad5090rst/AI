@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진 문제 풀이 AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{
+  --paper:#f3f6fb; --grid:#dbe4f2; --ink:#1c2740; --muted:#5f6b85;
+  --card:#ffffff; --line:#c9d4e8; --pen:#d6322e; --blue:#2a5bd7; --blue-soft:#e8efff;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Noto Sans KR",system-ui,sans-serif; color:var(--ink); line-height:1.7;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+  min-height:100vh;
+}
+.wrap{max-width:760px;margin:0 auto;padding:32px 18px 72px}
+h1{font-size:1.7rem;margin:0 0 4px;letter-spacing:-.02em}
+.sub{margin:0 0 22px;color:var(--muted)}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:18px}
+.drop{
+  border:2px dashed var(--line);border-radius:8px;min-height:210px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;cursor:pointer;
+  background:var(--blue-soft);transition:border-color .15s,background .15s;
+}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--blue);outline:none;background:#dde8ff}
+.drop strong{font-size:1.05rem}
+.drop span{color:var(--muted);font-size:.92rem}
+.drop img{max-width:100%;max-height:360px;border-radius:6px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.row label{font-size:.9rem;color:var(--muted)}
+select,textarea,input[type=password],input[type=text]{
+  font:inherit;color:inherit;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;
+}
+textarea{width:100%;resize:vertical;min-height:64px;margin-top:14px}
+select:focus,textarea:focus,input:focus{outline:2px solid var(--blue);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1.5px solid var(--ink);padding:10px 18px;background:#fff;color:var(--ink)}
+button:hover{background:#eef2fa}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.primary{background:var(--ink);color:#fff;font-weight:700}
+button.primary:hover{background:#2c3b5e}
+button:disabled{opacity:.5;cursor:not-allowed}
+.spacer{flex:1}
+details{margin-top:14px;color:var(--muted);font-size:.92rem}
+details summary{cursor:pointer}
+details .row{margin-top:8px}
+details input{flex:1;min-width:220px}
+.status{margin-top:22px;text-align:center;color:var(--muted)}
+.error{margin-top:18px;padding:12px 14px;border:1.5px solid var(--pen);border-radius:8px;background:#fff1f0;color:#8e1f1c}
+.result{margin-top:26px;display:flex;flex-direction:column;gap:14px}
+.block{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:16px 18px}
+.block h2{font-size:1rem;margin:0 0 6px;color:var(--blue)}
+.step{border-left:4px solid var(--blue);border-radius:0 10px 10px 0;margin-left:2px}
+.step h2{color:var(--ink)}
+.answer{
+  border:2.5px solid var(--pen);border-radius:46% 54% 50% 50% / 60% 50% 50% 40%;
+  padding:20px 30px;text-align:center;background:#fff;
+}
+.answer h2{color:var(--pen);font-family:"Nanum Pen Script","Noto Sans KR",cursive;font-size:1.6rem;margin:0}
+.answer .val{font-size:1.35rem;font-weight:700;color:var(--pen)}
+.check{border-style:dashed}
+.small{font-size:.85rem;color:var(--muted);margin-top:20px}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.cam{position:fixed;inset:0;background:rgba(10,16,30,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;padding:16px}
+.cam[hidden]{display:none}
+.cam video{max-width:100%;max-height:70vh;border-radius:8px;background:#000}
+.cam .row{justify-content:center;margin:0}
+.review{border-style:dotted}
+.review ul{margin:6px 0 0;padding-left:20px}
+.badge{display:inline-block;padding:0 8px;border-radius:99px;font-size:.82rem;margin-left:6px}
+.ok{background:#e1f5e6;color:#1b6b34}
+.fix{background:#fff1d6;color:#8a5a00}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>사진 문제 풀이 AI</h1>
+  <p class="sub">문제를 사진으로 찍어 올리면 풀이 과정과 답을 알려줘요.</p>
+
+  <section class="panel">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="문제 사진 올리기">
+      <div id="dropInner">
+        <strong>여기를 눌러 사진을 고르세요</strong><br>
+        <span>끌어다 놓거나, 복사한 이미지를 붙여넣어도 돼요 (Ctrl+V)</span>
+      </div>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="row"><button id="camBtn" type="button">카메라로 바로 찍기</button></div>
+
+    <textarea id="note" placeholder="추가 설명이 있으면 적어주세요. 예: 3번 문제만 풀어줘 (선택)"></textarea>
+
+    <div class="row">
+      <label for="level">수준</label>
+      <select id="level">
+        <option>초등학생</option>
+        <option>중학생</option>
+        <option selected>고등학생</option>
+        <option>대학생</option>
+      </select>
+      <label for="rev">자동 검토</label>
+      <select id="rev">
+        <option value="10" selected>10번</option>
+        <option value="3">3번</option>
+        <option value="0">끄기</option>
+      </select>
+      <div class="spacer"></div>
+      <button id="clear" type="button">지우기</button>
+      <button id="solve" class="primary" type="button" disabled>풀이 보기</button>
+    </div>
+
+    <details id="keyBox" hidden>
+      <summary>Anthropic API 키 설정</summary>
+      <div class="row">
+        <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
+        <button id="saveKey" type="button">저장</button>
+      </div>
+      <p style="margin:8px 0 0">키는 이 브라우저에만 저장돼요. 다른 사람에게 공유하려면 아래 안내의 프록시(PROXY_URL)를 쓰세요.</p>
+    </details>
+    <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+  </section>
+
+  <div id="status" class="status" hidden></div>
+  <div id="error" class="error" role="alert" hidden></div>
+  <section id="result" class="result" aria-live="polite"></section>
+  <div class="cam" id="cam" hidden role="dialog" aria-label="카메라">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="row">
+      <button id="shot" class="primary" type="button">촬영</button>
+      <button id="flip" type="button">앞/뒤 카메라 전환</button>
+      <button id="camClose" type="button">닫기</button>
+    </div>
+  </div>
+  <p class="small">AI 풀이는 틀릴 수 있어요. 중요한 문제는 답을 한 번 더 확인하세요.</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var drop=$('drop'), fileIn=$('file'), solveBtn=$('solve'), statusEl=$('status'), errEl=$('error'), resEl=$('result');
+  var imageData=null; // {b64, url}
+
+  // 프록시를 쓰면 여기에 Cloudflare Worker 주소를 넣으세요. 비워두면 API 키 입력창이 나와요.
+  var PROXY_URL='';
+  var MODEL='claude-sonnet-4-6';
+  function showErr(m){errEl.textContent=m;errEl.hidden=false}
+  function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null}}
+  if(!PROXY_URL){
+    $('keyBox').hidden=false;
+    var sk=store('ps_key'); if(sk){$('key').value=sk} else {$('keyBox').open=true}
+    $('saveKey').onclick=function(){
+      store('ps_key',$('key').value.trim());
+      $('saveKey').textContent='저장됨'; setTimeout(function(){$('saveKey').textContent='저장'},1200);
+    };
+  }
+  function clearErr(){errEl.hidden=true}
+
+  function loadFile(f){
+    if(!f||!/^image\//.test(f.type)){showErr('이미지 파일만 올릴 수 있어요.');return}
+    clearErr();
+    var url=URL.createObjectURL(f), img=new Image();
+    img.onload=function(){
+      var max=1600, s=Math.min(1,max/Math.max(img.width,img.height));
+      var c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+      var ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img,0,0,c.width,c.height);
+      var data=c.toDataURL('image/jpeg',0.88);
+      imageData={b64:data.split(',')[1],url:url};
+      $('dropInner').innerHTML='<img alt="올린 문제 사진" src="'+url+'"><br><span>다른 사진으로 바꾸려면 다시 누르세요</span>';
+      solveBtn.disabled=false;
+    };
+    img.onerror=function(){showErr('이 사진을 열 수 없어요. 다른 파일로 시도해 보세요.')};
+    img.src=url;
+  }
+
+  drop.onclick=function(){fileIn.click()};
+  drop.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}};
+  fileIn.onchange=function(){if(fileIn.files[0])loadFile(fileIn.files[0]); fileIn.value=''};
+  ['dragover','dragenter'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('over')})});
+  drop.addEventListener('drop',function(e){var f=e.dataTransfer.files[0]; if(f)loadFile(f)});
+  document.addEventListener('paste',function(e){
+    var items=(e.clipboardData||{}).items||[];
+    for(var i=0;i<items.length;i++){ if(items[i].type.indexOf('image')===0){loadFile(items[i].getAsFile());break} }
+  });
+
+  var stream=null, facing='environment';
+  function stopCam(){
+    if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+    $('cam').hidden=true;
+  }
+  function startCam(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      $('camFile').click();return}
+    if(stream){stream.getTracks().forEach(function(t){t.stop()})}
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false})
+    .then(function(s){stream=s;$('video').srcObject=s;$('cam').hidden=false;clearErr()})
+    .catch(function(){$('camFile').click()});
+  }
+  $('camFile').onchange=function(){if(this.files[0])loadFile(this.files[0]);this.value=''};
+  $('camBtn').onclick=startCam;
+  $('flip').onclick=function(){facing=facing==='environment'?'user':'environment';startCam()};
+  $('camClose').onclick=stopCam;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('cam').hidden)stopCam()});
+  $('shot').onclick=function(){
+    var v=$('video'); if(!v.videoWidth)return;
+    var c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+    c.getContext('2d').drawImage(v,0,0);
+    c.toBlob(function(b){stopCam(); if(b)loadFile(b)},'image/jpeg',0.92);
+  };
+
+  $('clear').onclick=function(){
+    imageData=null; reviewLog=[]; solveBtn.disabled=true; $('note').value=''; resEl.innerHTML=''; clearErr(); statusEl.hidden=true;
+    $('dropInner').innerHTML='<strong>여기를 눌러 사진을 고르세요</strong><br><span>끌어다 놓거나, 복사한 이미지를 붙여넣어도 돼요 (Ctrl+V)</span>';
+  };
+
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  function fmt(s){return esc(s.trim()).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}
+
+  function parse(text){
+    var out={problem:'',steps:[],answer:'',check:''};
+    var m=text.match(/\[PROBLEM\]([\s\S]*?)\[\/PROBLEM\]/); if(m) out.problem=m[1];
+    var re=/\[STEP(?:\s+title="([^"]*)")?\]([\s\S]*?)\[\/STEP\]/g, s;
+    while((s=re.exec(text))) out.steps.push({title:s[1]||'',body:s[2]});
+    m=text.match(/\[ANSWER\]([\s\S]*?)\[\/ANSWER\]/); if(m) out.answer=m[1];
+    m=text.match(/\[CHECK\]([\s\S]*?)\[\/CHECK\]/); if(m) out.check=m[1];
+    return out;
+  }
+
+  var reviewLog=[], reviewTotal=0;
+  function logHtml(){
+    if(!reviewLog.length) return '';
+    var ok=0,fx=0,items='';
+    reviewLog.forEach(function(r,i){
+      if(r.fix){fx++} else {ok++}
+      items+='<li>'+(i+1)+'회 <span class="badge '+(r.fix?'fix':'ok')+'">'+(r.fix?'수정함':'통과')+'</span>'+(r.fix&&r.reason?' '+esc(r.reason.trim()):'')+'</li>';
+    });
+    var head=reviewLog.length<reviewTotal?('자동 검토 진행 중 ('+reviewLog.length+'/'+reviewTotal+')'):('자동 검토 '+reviewTotal+'번 완료');
+    return '<div class="block review"><h2>'+head+'</h2>통과 '+ok+'번, 수정 '+fx+'번<ul>'+items+'</ul></div>';
+  }
+  function render(text){
+    var p=parse(text), h='';
+    if(!p.problem && !p.steps.length && !p.answer){ h='<div class="block">'+fmt(text)+'</div>'; }
+    else{
+      if(p.problem) h+='<div class="block"><h2>문제</h2>'+fmt(p.problem)+'</div>';
+      p.steps.forEach(function(st,i){
+        h+='<div class="block step"><h2>'+(i+1)+'단계'+(st.title?' · '+esc(st.title):'')+'</h2>'+fmt(st.body)+'</div>';
+      });
+      if(p.answer) h+='<div class="block answer"><h2>답</h2><div class="val">'+fmt(p.answer)+'</div></div>';
+      if(p.check) h+='<div class="block check"><h2>검산</h2>'+fmt(p.check)+'</div>';
+    }
+    resEl.innerHTML=h+logHtml();
+    if(window.renderMathInElement){
+      try{ renderMathInElement(resEl,{delimiters:[
+        {left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},
+        {left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false}); }catch(e){}
+    }
+  }
+
+  var SYSTEM = '너는 친절하고 정확한 문제 풀이 선생님이야. 사진 속 문제를 읽고 한국어로 풀이한다.\n'
+  + '규칙:\n- 사진에 문제가 여러 개면 추가 설명에서 지정한 문제만 풀고, 지정이 없으면 모두 풀어라(각 문제를 [STEP]으로 나눠도 된다).\n'
+  + '- 글씨가 흐리거나 읽기 어려우면 읽은 내용을 [PROBLEM]에 그대로 적고, 불확실한 부분을 밝혀라.\n'
+  + '- 수식은 LaTeX로 쓰고 $...$ (인라인) 또는 $$...$$ (별도 줄)로 감싼다.\n'
+  + '- 풀이는 학생이 따라올 수 있게 단계별로 쓰고, 왜 그렇게 하는지도 짧게 설명한다.\n'
+  + '- 반드시 아래 형식만 사용한다(다른 머리말 금지):\n'
+  + '[PROBLEM]문제 내용 정리[/PROBLEM]\n[STEP title="단계 제목"]설명[/STEP] (필요한 만큼 반복)\n[ANSWER]최종 답[/ANSWER]\n[CHECK]간단한 검산 또는 확인 (생략 가능)[/CHECK]';
+
+  var REVIEW_SYSTEM = '너는 엄격한 검토 선생님이야. 사진 속 문제와 학생에게 보여줄 "현재 풀이"가 주어진다.\n'
+  + '먼저 현재 풀이를 보지 말고 사진의 문제를 처음부터 직접 풀어 본 뒤, 현재 풀이의 문제 읽기, 계산, 논리, 최종 답을 비교해 검토하라.\n'
+  + '출력 형식(다른 말 금지):\n'
+  + '- 모두 맞으면: [VERDICT]OK[/VERDICT]\n'
+  + '- 틀린 곳이 있으면: [VERDICT]FIX[/VERDICT][REASON]무엇이 틀렸는지 한두 문장[/REASON] 다음에 올바르게 고친 전체 풀이를 [PROBLEM],[STEP title="..."],[ANSWER],[CHECK] 형식으로 쓴다.\n'
+  + '수식은 LaTeX($...$)를 쓰고 한국어로 쓴다.';
+
+  function callApi(system,text){
+    var req;
+    if(PROXY_URL){
+      req=fetch(PROXY_URL,{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({system:system,text:text,image:imageData.b64})})
+        .then(function(r){return r.json().then(function(j){ if(!r.ok) throw {status:r.status,body:j}; return j.text })});
+    } else {
+      var key=($('key').value||'').trim();
+      if(!key){ $('keyBox').open=true; return Promise.reject({status:401}) }
+      req=fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:MODEL,max_tokens:4000,system:system,messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:imageData.b64}},
+          {type:'text',text:text}]}]})
+      }).then(function(r){return r.json().then(function(j){ if(!r.ok) throw {status:r.status,body:j};
+        return (j.content||[]).map(function(c){return c.type==='text'?c.text:''}).join('') })});
+    }
+    return req;
+  }
+
+  function errMsg(e){
+    var m='풀이를 가져오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+    if(e&&e.status===401) m=PROXY_URL?'서버 인증에 실패했어요. 프록시 설정을 확인해 주세요.':'API 키가 없거나 올바르지 않아요. 키를 입력하고 저장해 주세요.';
+    else if(e&&e.status===429) m='요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
+    else if(e&&e.body&&(e.body.error)) m='오류: '+(e.body.error.message||e.body.error);
+    return m;
+  }
+
+  solveBtn.onclick=function(){
+    if(!imageData) return;
+    clearErr(); resEl.innerHTML=''; reviewLog=[];
+    solveBtn.disabled=true; statusEl.innerHTML='<span class="spin"></span>문제를 읽고 푸는 중이에요…'; statusEl.hidden=false;
+
+    var note=$('note').value.trim(), level=$('level').value;
+    reviewTotal=parseInt($('rev').value,10)||0;
+    var userText='설명 수준: '+level+'에게 맞춰서 풀어줘.'+(note?'\n추가 설명: '+note:'');
+    var current='';
+
+    function review(i){
+      if(i>reviewTotal) return Promise.resolve();
+      statusEl.innerHTML='<span class="spin"></span>AI가 스스로 검토하는 중이에요… ('+i+'/'+reviewTotal+')';
+      return callApi(REVIEW_SYSTEM,userText+'\n\n현재 풀이:\n'+current).then(function(t){
+        var v=(t.match(/\[VERDICT\]\s*(\w+)\s*\[\/VERDICT\]/)||[])[1];
+        var fixed=v==='FIX'&&parse(t).answer;
+        if(fixed){
+          var r=(t.match(/\[REASON\]([\s\S]*?)\[\/REASON\]/)||[])[1]||'';
+          reviewLog.push({fix:true,reason:r});
+          current=t.replace(/\[VERDICT\][\s\S]*?\[\/VERDICT\]/,'').replace(/\[REASON\][\s\S]*?\[\/REASON\]/,'');
+        } else {
+          reviewLog.push({fix:false});
+        }
+        render(current);
+        return review(i+1);
+      });
+    }
+
+    callApi(SYSTEM,userText).then(function(text){
+      current=text; render(current);
+      return review(1).catch(function(e){
+        reviewTotal=reviewLog.length;
+        showErr('자동 검토를 끝까지 하지 못했어요. 위 풀이는 '+reviewLog.length+'번 검토한 결과예요. ('+errMsg(e)+')');
+        render(current);
+      });
+    }).catch(function(e){
+      showErr(errMsg(e));
+    }).then(function(){
+      statusEl.hidden=true; solveBtn.disabled=false;
+    });
+  };
+})();
+</script>
+</body>
+</html>
